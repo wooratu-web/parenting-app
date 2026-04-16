@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>육아 나침반</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="육아 나침반">
+<meta name="theme-color" content="#1A1714">
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='110' fill='%231A1714'/><text x='256' y='340' font-size='300' text-anchor='middle'>🧭</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600;700&family=Noto+Sans+KR:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+<!-- ════════════════════════════════════════
+     ⚙️  FIREBASE 설정
+     아래 7개 값을 Firebase 콘솔에서 복사해 붙여넣으세요.
+     설정하지 않으면 커뮤니티가 내 기기에서만 동작합니다.
+     ════════════════════════════════════════ -->
+<script>
+window.FIREBASE_CONFIG = {
+  apiKey:            "",   // 예: "AIzaSyXXXXXXXXXXXXX"
+  authDomain:        "",   // 예: "my-app.firebaseapp.com"
+  databaseURL:       "",   // 예: "https://my-app-default-rtdb.firebaseio.com"
+  projectId:         "",   // 예: "my-app"
+  storageBucket:     "",   // 예: "my-app.appspot.com"
+  messagingSenderId: "",   // 예: "123456789"
+  appId:             ""    // 예: "1:123:web:abc"
+};
+</script>
+
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Noto Sans KR',sans-serif;background:#FAF8F5;color:#1A1714;line-height:1.6;
+  padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+#app{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column;max-width:480px;margin:0 auto;position:relative}
+.screen{display:none;flex-direction:column;height:100%;overflow:hidden}
+.screen.active{display:flex}
+.scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+input,textarea,button{font-family:inherit}
+button{cursor:pointer}
+textarea{resize:none}
+
+/* Nav */
+.nav{flex-shrink:0;display:flex;background:rgba(250,248,245,.95);backdrop-filter:blur(20px);
+  border-top:1px solid rgba(0,0,0,.08);padding-bottom:env(safe-area-inset-bottom)}
+.nav-btn{flex:1;padding:10px 4px 12px;display:flex;flex-direction:column;align-items:center;
+  gap:3px;border:none;background:none;cursor:pointer}
+.nav-btn .ni{font-size:20px}
+.nav-btn .nl{font-size:10px;font-weight:500;color:#A39D97;transition:color .15s}
+.nav-btn.on .nl{color:#1A1714}
+
+/* Cards */
+.card{background:#fff;border-radius:14px;border:1px solid rgba(0,0,0,.08);padding:16px}
+.card+.card{margin-top:10px}
+
+/* Progress bar */
+.pbar{height:4px;border-radius:2px;background:#F4F1EC;overflow:hidden}
+.pfill{height:100%;border-radius:2px;transition:width .4s}
+
+/* Checklist row */
+.chk{display:flex;align-items:flex-start;gap:12px;padding:13px 14px;background:#fff;
+  border-radius:12px;border:1px solid rgba(0,0,0,.08);cursor:pointer;transition:background .15s;margin-top:8px}
+.chk.done{background:#F4F1EC}
+.chkbox{width:22px;height:22px;border-radius:6px;flex-shrink:0;margin-top:1px;
+  border:1.5px solid #CBD0D8;background:#fff;display:flex;align-items:center;justify-content:center;transition:all .15s}
+.chkbox.on{border-color:transparent}
+.chk-text{font-size:14px;line-height:1.5;transition:all .15s}
+.chk.done .chk-text{color:#A39D97;text-decoration:line-through}
+
+/* Tags / Pills */
+.pill{display:inline-block;font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px;letter-spacing:.03em}
+.tag-badge{font-size:11px;font-weight:500;padding:3px 10px;border-radius:20px}
+
+/* Tabs */
+.tabs{display:flex;border-bottom:1px solid rgba(0,0,0,.08);flex-shrink:0}
+.tab-btn{padding:10px 14px;background:none;border:none;font-size:13px;font-weight:500;
+  color:#A39D97;border-bottom:2px solid transparent;transition:all .15s;cursor:pointer;white-space:nowrap}
+.tab-btn.on{color:#1A1714;border-bottom-color:#1A1714}
+
+/* Avatar */
+.av{border-radius:50%;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:600;flex-shrink:0}
+
+/* Inputs */
+.inp{width:100%;padding:12px 14px;font-size:15px;border-radius:12px;
+  border:1px solid rgba(0,0,0,.12);background:#fff;outline:none;font-family:inherit;
+  transition:border-color .15s;color:#1A1714}
+.inp:focus{border-color:#1A1714}
+
+/* Buttons */
+.btn-primary{width:100%;padding:14px;border-radius:12px;background:#1A1714;color:#fff;
+  border:none;font-size:16px;font-weight:600;cursor:pointer;transition:opacity .15s}
+.btn-primary:disabled{opacity:.45;cursor:default}
+.btn-ghost{width:100%;padding:13px;border-radius:12px;border:1px solid rgba(0,0,0,.1);
+  background:#fff;color:#6B6560;font-size:14px;font-weight:500;cursor:pointer}
+
+/* Stage colors */
+.s0{--c:#7B68EE;--bg:#F0EEFF;--bd:#C4BBFA}
+.s1{--c:#2ECC8A;--bg:#E6FAF3;--bd:#8BE8C3}
+.s2{--c:#4A9EE0;--bg:#EAF4FC;--bd:#9DCFF0}
+.s3{--c:#6DBF45;--bg:#EDF7E5;--bd:#A8DC82}
+.s4{--c:#E86C45;--bg:#FDF0EB;--bd:#F4A889}
+
+/* Dark header */
+.dh{background:#1A1714;color:#fff;padding:52px 20px 24px;flex-shrink:0}
+.dh-title{font-family:'Noto Serif KR',serif;font-size:22px;font-weight:700;margin-bottom:4px}
+.dh-sub{font-size:13px;color:rgba(255,255,255,.5)}
+
+/* Setup guide */
+.setup-step{display:flex;gap:14px;padding:14px;background:#fff;border-radius:12px;border:1px solid rgba(0,0,0,.08);margin-top:10px}
+.step-num{width:28px;height:28px;border-radius:50%;background:#1A1714;color:#fff;
+  display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:600;flex-shrink:0}
+.step-title{font-size:14px;font-weight:500;margin-bottom:3px}
+.step-desc{font-size:12px;color:#6B6560;line-height:1.5}
+.step-code{font-size:11px;background:#F4F1EC;padding:6px 10px;border-radius:6px;margin-top:6px;
+  font-family:monospace;color:#1A1714;word-break:break-all}
+
+/* Post */
+.post{background:#fff;border-radius:14px;border:1px solid rgba(0,0,0,.08);padding:14px;margin-top:10px}
+.like-btn{display:flex;align-items:center;gap:5px;padding:5px 12px;border-radius:20px;
+  border:1px solid rgba(0,0,0,.1);background:transparent;font-size:12px;font-weight:500;
+  color:#A39D97;cursor:pointer;transition:all .15s;margin-top:10px}
+.like-btn.liked{border-color:#E86C45;background:#FDF0EB;color:#E86C45}
+</style>
+</head>
+<body>
+<div id="app">
+  <div class="screen active" id="s-loading">
+    <div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#1A1714">
+      <div style="font-size:56px">🧭</div>
+      <div style="color:rgba(255,255,255,.4);font-size:14px">불러오는 중...</div>
+    </div>
+  </div>
+
+  <div class="screen" id="s-onboard">
+    <div class="scroll">
+      <div style="background:#1A1714;padding:52px 24px 36px;color:#fff">
+        <div style="font-size:40px;margin-bottom:12px">🧭</div>
+        <div style="font-family:'Noto Serif KR',serif;font-size:26px;font-weight:700;margin-bottom:8px">육아 나침반</div>
+        <div style="font-size:14px;color:rgba(255,255,255,.5)">다른 부모들과 함께하는 양육 가이드</div>
+      </div>
+      <div style="padding:28px 20px 40px" id="ob-body"></div>
+    </div>
+  </div>
+
+  <div class="screen" id="s-main">
+    <div class="scroll" id="main-scroll">
+      <div id="tab-home"></div>
+      <div id="tab-community" style="display:none"></div>
+      <div id="tab-profile" style="display:none"></div>
+    </div>
+    <div class="nav" id="main-nav">
+      <button class="nav-btn on" data-tab="home" onclick="switchTab('home',this)"><span class="ni">🏠</span><span class="nl">홈</span></button>
+      <button class="nav-btn" data-tab="community" onclick="switchTab('community',this)"><span class="ni">💬</span><span class="nl">커뮤니티</span></button>
+      <button class="nav-btn" data-tab="profile" onclick="switchTab('profile',this)"><span class="ni">👤</span><span class="nl">내 현황</span></button>
+    </div>
+  </div>
+
+  <div class="screen" id="s-detail">
+    <div id="detail-body" class="scroll"></div>
+  </div>
+
+  <div class="screen" id="s-edit-stages">
+    <div class="scroll" style="padding:52px 20px 40px">
+      <button onclick="showMain()" style="width:36px;height:36px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.1);font-size:18px;margin-bottom:20px;display:flex;align-items:center;justify-content:center">←</button>
+      <div style="font-size:18px;font-weight:600;margin-bottom:6px">관심 단계 수정</div>
+      <div style="font-size:14px;color:#6B6560;margin-bottom:20px">해당하는 단계를 선택해주세요.</div>
+      <div id="edit-stages-list"></div>
+      <button class="btn-primary" style="margin-top:20px" onclick="saveEditStages()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+// ═══════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════
+const STAGES = [
+  {id:0,emoji:"👶",name:"영아기",age:"0–2세",color:"#7B68EE",bg:"#F0EEFF",border:"#C4BBFA",cls:"s0",
+    keyword:"애착 · 감각 발달 · 수면 루틴",sub:"안정적 애착 형성이 핵심",
+    checks:["하루 1권 이상 그림책 읽어주기","눈 맞춤하며 표정으로 상호작용","울음에 일관성 있게 반응 (3~5분 내)","배 깔기 하루 30분 이상","TV·스마트폰 노출 최소화","정기 건강검진 및 예방접종 준수"],
+    strategies:[{tag:"핵심 목표",title:"안정적 애착 형성",desc:"일관된 반응으로 아이가 세상을 안전하게 느끼도록 도와주세요. 울음에 빠르게 응답하는 것은 버릇없게 만들지 않습니다."},{tag:"언어 발달",title:"말 걸기와 노래",desc:"하루 종일 말을 걸고 책을 읽어주세요. 모국어 노출량이 언어 발달에 직접적 영향을 줍니다."},{tag:"수면 전략",title:"규칙적인 루틴",desc:"목욕→수유→자장가 순서를 반복하면 아이 뇌가 수면 신호를 학습합니다."}],
+    principle:"2세 이전의 풍부한 반응은 오히려 독립적이고 자신감 있는 아이를 만듭니다."},
+  {id:1,emoji:"🧒",name:"유아기",age:"3–5세",color:"#2ECC8A",bg:"#E6FAF3",border:"#8BE8C3",cls:"s1",
+    keyword:"자율성 · 감정 코칭 · 놀이",sub:"언어 폭발기, 사회성이 싹트는 시기",
+    checks:["자유 놀이 시간 1시간 이상 확보","간단한 집안일 함께하기","감정 이름 말해주기","취침 전 오늘 이야기 나누기","규칙은 이유와 함께 설명","또래 놀이 주 2회 이상 만들기"],
+    strategies:[{tag:"자율성",title:"선택권 주기",desc:"'빨간 옷 vs 파란 옷' 처럼 제한된 선택을 주어 자율성과 책임감을 키워주세요."},{tag:"감정 코칭",title:"감정에 이름 붙이기",desc:"'화가 났구나' 처럼 감정을 언어로 표현해주면 정서 지능이 높아집니다."},{tag:"훈육",title:"긍정적 강화 우선",desc:"칭찬 5 : 지적 1 비율을 유지하세요. 원하는 행동을 명확히 말해주세요."}],
+    principle:"'왜 그랬어?'보다 '다음에는 어떻게 하면 좋을까?'가 더 효과적입니다."},
+  {id:2,emoji:"🎒",name:"아동 전기",age:"6–8세",color:"#4A9EE0",bg:"#EAF4FC",border:"#9DCFF0",cls:"s2",
+    keyword:"학습 습관 · 사회성 · 성장 마인드셋",sub:"규칙과 공정함에 민감해지는 학교 적응기",
+    checks:["하루 독서 20분 이상","자기 관리 스스로 하도록 유도","학교 이야기 공감하며 듣기","'어떻게 해냈어?' 질문하기","주 1회 가족 활동 계획","화면 사용 하루 1~2시간 관리"],
+    strategies:[{tag:"학습 습관",title:"루틴의 힘",desc:"숙제→간식→자유 시간 순서를 유지하면 스스로 계획하는 능력이 생깁니다."},{tag:"사회성",title:"친구 관계 지원",desc:"갈등을 바로 해결해주기보다 함께 고민해주세요. 갈등 해결 능력은 평생 자산입니다."},{tag:"칭찬",title:"과정 칭찬",desc:"'머리 좋다' 대신 '열심히 노력했네'로 성장 마인드셋을 심어주세요."}],
+    principle:"형제자매 간 비교는 절대 피하고, 규칙을 일관성 있게 적용하세요."},
+  {id:3,emoji:"📚",name:"아동 후기",age:"9–12세",color:"#6DBF45",bg:"#EDF7E5",border:"#A8DC82",cls:"s3",
+    keyword:"독립심 · 또래 관계 · 강점 발견",sub:"논리적 사고 발달, 또래가 중요해지는 시기",
+    checks:["아이 의견 반영 가족 규칙 만들기","용돈 관리법 가르치기","아이의 취미·활동 지원","판단 없이 친구 이야기 듣기","SNS·유튜브 함께 보며 대화","성교육 대화 자연스럽게 시작"],
+    strategies:[{tag:"자기 결정",title:"협상 가능한 규칙",desc:"취침 시간·게임 시간 등을 아이와 협의해서 정하면 자기 조절력이 높아집니다."},{tag:"강점",title:"관심사 발견",desc:"잘하는 것보다 좋아하는 것에 집중하세요. 강점을 찾는 경험이 자존감의 토대입니다."},{tag:"디지털",title:"미디어 리터러시",desc:"차단보다 함께 보고 이야기하며 비판적 사고를 길러주세요."}],
+    principle:"'내 편'이 있다는 느낌이 가장 중요합니다. 실수해도 지지받는다는 확신이 건강한 도전을 이끕니다."},
+  {id:4,emoji:"🧑",name:"청소년기",age:"13–18세",color:"#E86C45",bg:"#FDF0EB",border:"#F4A889",cls:"s4",
+    keyword:"정체성 탐색 · 자율과 경계 · 신뢰",sub:"독립과 연결의 균형이 중요한 시기",
+    checks:["말하기보다 먼저 들으려 노력","아이 방 프라이버시 존중","가족 식사 주 3회 이상","실수 때 공감 먼저, 훈계는 나중에","아이 관심 분야 함께 알아보기","정신 건강 신호 민감하게 살피기"],
+    strategies:[{tag:"관계",title:"공감 먼저",desc:"'힘들었겠다' 한 마디가 긴 훈계보다 훨씬 효과적입니다. 말문을 여는 순간을 놓치지 마세요."},{tag:"자율",title:"신뢰 기반 자유 확대",desc:"규칙을 함께 정하고, 지켰을 때 더 많은 자유를 주는 신뢰 구조를 만드세요."},{tag:"미래",title:"진로 탐색 지원",desc:"부모의 꿈이 아닌 아이의 관심사에서 출발하세요. 다양한 경험이 자기 이해를 만듭니다."}],
+    principle:"곁에 있되 간섭하지 않는 것이 이 시기 최고의 양육 기술입니다."},
+];
+
+const AVCOLS=["#7B68EE","#2ECC8A","#4A9EE0","#E86C45","#E84594","#F59E0B","#6DBF45","#E84560"];
+function avCol(n){let h=0;for(let c of n)h=(h*31+c.charCodeAt(0))%AVCOLS.length;return AVCOLS[h];}
+function ini(n){return n.slice(0,2).toUpperCase();}
+function ago(ts){const d=(Date.now()-ts)/1000;if(d<60)return "방금";if(d<3600)return Math.floor(d/60)+"분 전";if(d<86400)return Math.floor(d/3600)+"시간 전";return Math.floor(d/86400)+"일 전";}
+function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+
+// ═══════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════
+let profile=null, checks={}, posts=[], currentTab="home", editTempStages=[];
+let db=null, firebaseReady=false;
+
+// localStorage helpers
+const LS={
+  get:k=>{try{return JSON.parse(localStorage.getItem(k));}catch{return null;}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch{}}
+};
+
+// ═══════════════════════════════════════════
+// FIREBASE
+// ═══════════════════════════════════════════
+function initFirebase(){
+  const cfg=window.FIREBASE_CONFIG;
+  if(!cfg||!cfg.apiKey||!cfg.databaseURL){firebaseReady=false;return;}
+  try{
+    firebase.initializeApp(cfg);
+    db=firebase.database();
+    firebaseReady=true;
+    // Real-time listener
+    db.ref("posts").on("value",snap=>{
+      const data=snap.val()||{};
+      posts=Object.values(data).sort((a,b)=>b.timestamp-a.timestamp);
+      if(currentTab==="community") renderCommunity();
+    });
+  }catch(e){firebaseReady=false;}
+}
+
+async function fbSavePost(post){
+  if(!firebaseReady||!db)return false;
+  try{await db.ref("posts/"+post.id).set(post);return true;}catch{return false;}
+}
+
+async function fbLoadPosts(){
+  if(!firebaseReady||!db)return;
+  const snap=await db.ref("posts").once("value");
+  const data=snap.val()||{};
+  posts=Object.values(data).sort((a,b)=>b.timestamp-a.timestamp);
+}
+
+async function fbUpdateLikes(postId,likes){
+  if(!firebaseReady||!db)return;
+  try{await db.ref("posts/"+postId+"/likes").set(likes);}catch{}
+}
+
+// ═══════════════════════════════════════════
+// AVATAR HELPER
+// ═══════════════════════════════════════════
+function avatarHTML(name,size=36){
+  const col=avCol(name);
+  return `<div class="av" style="width:${size}px;height:${size}px;background:${col};font-size:${Math.round(size*.35)}px">${esc(ini(name))}</div>`;
+}
+
+// ═══════════════════════════════════════════
+// SCREENS
+// ═══════════════════════════════════════════
+function showScreen(id){
+  document.querySelectorAll(".screen").forEach(s=>s.classList.remove("active"));
+  document.getElementById("s-"+id).classList.add("active");
+}
+
+function showMain(){
+  showScreen("main");
+  switchTab(currentTab);
+}
+
+// ═══════════════════════════════════════════
+// ONBOARDING
+// ═══════════════════════════════════════════
+let obStep=0, obName="", obStages=[];
+
+function renderOnboarding(){
+  showScreen("onboard");
+  const el=document.getElementById("ob-body");
+  if(obStep===0){
+    el.innerHTML=`
+      <div style="font-size:18px;font-weight:600;margin-bottom:6px">반갑습니다! 👋</div>
+      <div style="font-size:14px;color:#6B6560;line-height:1.6;margin-bottom:24px">
+        커뮤니티에서 사용할 닉네임을 입력해주세요.<br>다른 부모님들에게 표시됩니다.
+      </div>
+      <input class="inp" id="ob-name" placeholder="닉네임 (예: 서울맘, 두아이아빠)" value="${esc(obName)}" maxlength="12"
+        oninput="obName=this.value;document.getElementById('ob-preview').style.opacity=this.value.trim()?1:0"
+        onkeydown="if(event.key==='Enter'&&obName.trim())obNext()">
+      <div id="ob-err" style="color:#E86C45;font-size:12px;margin-top:6px;min-height:18px"></div>
+      <div id="ob-preview" style="display:flex;align-items:center;gap:12px;padding:14px;background:#fff;border-radius:12px;
+        border:1px solid rgba(0,0,0,.08);margin-top:16px;opacity:${obName.trim()?1:0};transition:opacity .2s">
+        ${obName.trim()?avatarHTML(obName.trim(),40):'<div style="width:40px;height:40px;border-radius:50%;background:#F4F1EC"></div>'}
+        <div>
+          <div style="font-weight:500">${esc(obName.trim()||"")}</div>
+          <div style="font-size:12px;color:#A39D97">이렇게 표시됩니다</div>
+        </div>
+      </div>
+      <button class="btn-primary" style="margin-top:24px" onclick="obNext()">다음</button>`;
+    setTimeout(()=>document.getElementById("ob-name")?.focus(),100);
+  } else {
+    el.innerHTML=`
+      <div style="font-size:18px;font-weight:600;margin-bottom:6px">현재 자녀의 단계는?</div>
+      <div style="font-size:14px;color:#6B6560;margin-bottom:20px">해당하는 단계를 모두 선택해주세요.</div>
+      <div>${STAGES.map(s=>`
+        <div onclick="obToggleStage(${s.id})" id="obs-${s.id}"
+          style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;margin-bottom:8px;
+            border:1.5px solid ${obStages.includes(s.id)?s.color:'rgba(0,0,0,.08)'};
+            background:${obStages.includes(s.id)?s.bg:'#fff'};cursor:pointer;transition:all .15s">
+          <div style="font-size:22px">${s.emoji}</div>
+          <div style="flex:1">
+            <div style="font-weight:600;font-size:15px">${s.name}</div>
+            <div style="font-size:12px;color:#A39D97">${s.age}</div>
+          </div>
+          <div style="width:22px;height:22px;border-radius:6px;
+            border:1.5px solid ${obStages.includes(s.id)?s.color:'#CBD0D8'};
+            background:${obStages.includes(s.id)?s.color:'#fff'};
+            display:flex;align-items:center;justify-content:center">
+            ${obStages.includes(s.id)?`<svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`:""}
+          </div>
+        </div>`).join("")}
+      </div>
+      <div id="ob-err2" style="color:#E86C45;font-size:12px;margin-top:4px;min-height:18px"></div>
+      <button class="btn-primary" style="margin-top:12px" onclick="obSubmit()">시작하기 🚀</button>`;
+  }
+}
+
+function obToggleStage(id){
+  obStages=obStages.includes(id)?obStages.filter(x=>x!==id):[...obStages,id];
+  renderOnboarding();
+}
+
+function obNext(){
+  if(!obName.trim()){document.getElementById("ob-err").textContent="닉네임을 입력해주세요";return;}
+  obStep=1; renderOnboarding();
+}
+
+function obSubmit(){
+  if(obStages.length===0){document.getElementById("ob-err2").textContent="단계를 선택해주세요";return;}
+  profile={nickname:obName.trim(),stages:obStages,joinedAt:Date.now()};
+  checks=Object.fromEntries(STAGES.map(s=>[s.id,new Array(s.checks.length).fill(false)]));
+  LS.set("profile",profile); LS.set("checks",checks);
+  initMain();
+}
+
+// ═══════════════════════════════════════════
+// MAIN
+// ═══════════════════════════════════════════
+function initMain(){
+  showScreen("main");
+  renderHome();
+  renderCommunity();
+  renderProfile();
+}
+
+function switchTab(tab, btn){
+  currentTab=tab;
+  ["home","community","profile"].forEach(t=>{
+    document.getElementById("tab-"+t).style.display=t===tab?"block":"none";
+  });
+  document.querySelectorAll(".nav-btn").forEach(b=>b.classList.remove("on"));
+  if(btn) btn.classList.add("on");
+  else document.querySelector(`.nav-btn[data-tab="${tab}"]`)?.classList.add("on");
+  document.getElementById("main-scroll").scrollTop=0;
+  if(tab==="community") renderCommunity();
+  if(tab==="profile") renderProfile();
+}
+
+// ═══════════════════════════════════════════
+// HOME TAB
+// ═══════════════════════════════════════════
+function renderHome(){
+  const totalDone=Object.values(checks).flat().filter(Boolean).length;
+  const totalAll=STAGES.reduce((a,s)=>a+s.checks.length,0);
+  const pct=Math.round(totalDone/totalAll*100);
+  const userStages=STAGES.filter(s=>profile.stages.includes(s.id));
+  const otherStages=STAGES.filter(s=>!profile.stages.includes(s.id));
+  const uniqueUsers=new Set([...posts.map(p=>p.nickname),profile.nickname]).size;
+
+  document.getElementById("tab-home").innerHTML=`
+    <div style="background:#1A1714;padding:52px 20px 24px;color:#fff">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:18px">
+        ${avatarHTML(profile.nickname,44)}
+        <div>
+          <div style="font-weight:600;font-size:16px">${esc(profile.nickname)}</div>
+          <div style="font-size:13px;color:rgba(255,255,255,.5)">${profile.stages.map(i=>STAGES[i].name).join(" · ")} 육아 중</div>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+        ${[["완료 항목",totalDone],[`전체 진행률`,pct+"%"],["함께하는 부모",uniqueUsers]].map(([l,n])=>`
+          <div style="background:rgba(255,255,255,.08);border-radius:10px;padding:10px 12px">
+            <div style="font-size:20px;font-weight:700">${n}</div>
+            <div style="font-size:11px;color:rgba(255,255,255,.45);margin-top:2px">${l}</div>
+          </div>`).join("")}
+      </div>
+    </div>
+    <div style="padding:20px 16px 100px">
+      <div style="font-size:12px;font-weight:500;color:#A39D97;letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px">내 자녀 단계</div>
+      ${userStages.map(s=>stageCardHTML(s)).join("")}
+      ${otherStages.length?`
+        <div style="font-size:12px;font-weight:500;color:#A39D97;letter-spacing:.06em;text-transform:uppercase;margin:24px 0 12px">다른 단계 둘러보기</div>
+        ${otherStages.map(s=>`
+          <div onclick="openDetail(${s.id})" style="display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fff;border-radius:12px;border:1px solid rgba(0,0,0,.08);cursor:pointer;margin-top:8px">
+            <div style="font-size:20px">${s.emoji}</div>
+            <div style="flex:1"><div style="font-weight:500;font-size:14px">${s.name} <span style="color:#A39D97;font-weight:400">· ${s.age}</span></div>
+            <div style="font-size:12px;color:#A39D97">${s.keyword}</div></div>
+            <div style="font-size:16px;color:#A39D97">›</div>
+          </div>`).join("")}`:""}
+    </div>`;
+}
+
+function stageCardHTML(s){
+  const done=(checks[s.id]||[]).filter(Boolean).length;
+  const pct=Math.round(done/s.checks.length*100);
+  return `
+    <div onclick="openDetail(${s.id})" style="background:#fff;border-radius:14px;border:1px solid rgba(0,0,0,.08);padding:16px;cursor:pointer;margin-top:8px">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div style="width:46px;height:46px;border-radius:12px;background:${s.bg};display:flex;align-items:center;justify-content:center;font-size:22px">${s.emoji}</div>
+        <div style="flex:1">
+          <div style="font-size:11px;font-weight:500;color:${s.color};margin-bottom:2px">${s.age}</div>
+          <div style="font-weight:600;font-size:16px">${s.name}</div>
+          <div style="font-size:12px;color:#6B6560;margin-top:1px">${s.keyword}</div>
+        </div>
+        <div style="font-size:18px;color:#A39D97">›</div>
+      </div>
+      <div style="margin-top:12px">
+        <div class="pbar"><div class="pfill" style="width:${pct}%;background:${s.color}"></div></div>
+        <div style="display:flex;justify-content:space-between;margin-top:4px;font-size:11px;color:#A39D97">
+          <span>${done}/${s.checks.length} 완료</span><span>${pct}%</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════
+// DETAIL SCREEN
+// ═══════════════════════════════════════════
+let detailTab=0, detailStageId=0;
+
+function openDetail(id){
+  detailStageId=id; detailTab=0;
+  renderDetail();
+  showScreen("detail");
+}
+
+function renderDetail(){
+  const s=STAGES[detailStageId];
+  const done=(checks[s.id]||[]).filter(Boolean).length;
+  const pct=Math.round(done/s.checks.length*100);
+
+  let tabContent="";
+  if(detailTab===0){
+    tabContent=`<div style="display:flex;flex-direction:column;gap:12px">
+      ${s.strategies.map(st=>`
+        <div class="card">
+          <div class="pill" style="background:${s.bg};color:${s.color};margin-bottom:8px">${st.tag}</div>
+          <div style="font-weight:600;font-size:15px;margin-bottom:6px">${esc(st.title)}</div>
+          <div style="font-size:13px;color:#6B6560;line-height:1.6">${esc(st.desc)}</div>
+        </div>`).join("")}
+    </div>`;
+  } else if(detailTab===1){
+    tabContent=`
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <div style="font-weight:600;font-size:15px">실천 체크리스트</div>
+        <div style="font-size:13px;color:#6B6560">${done}/${s.checks.length}</div>
+      </div>
+      <div class="pbar"><div class="pfill" style="width:${pct}%;background:${s.color}"></div></div>
+      <div style="margin-top:4px">
+        ${s.checks.map((c,i)=>{
+          const ck=(checks[s.id]||[])[i];
+          return `<div class="chk ${ck?"done":""}" onclick="toggleCheck(${s.id},${i})">
+            <div class="chkbox ${ck?"on":""}" style="${ck?`background:${s.color}`:""}">
+              ${ck?`<svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`:""}
+            </div>
+            <div class="chk-text">${esc(c)}</div>
+          </div>`;}).join("")}
+      </div>`;
+  } else {
+    tabContent=`
+      <div style="border-radius:14px;padding:20px;background:${s.bg};border:1px solid ${s.border};margin-bottom:16px">
+        <div style="font-size:11px;font-weight:500;letter-spacing:.06em;color:${s.color};text-transform:uppercase;margin-bottom:8px">핵심 원칙</div>
+        <div style="font-family:'Noto Serif KR',serif;font-size:17px;font-weight:600;color:${s.color};line-height:1.6">${esc(s.principle)}</div>
+      </div>`;
+  }
+
+  document.getElementById("detail-body").innerHTML=`
+    <div style="padding:52px 20px 20px;background:#FAF8F5;flex-shrink:0">
+      <button onclick="showMain()" style="width:36px;height:36px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.1);font-size:18px;margin-bottom:20px;display:flex;align-items:center;justify-content:center;cursor:pointer">←</button>
+      <div style="width:60px;height:60px;border-radius:16px;background:${s.bg};display:flex;align-items:center;justify-content:center;font-size:28px;margin-bottom:12px">${s.emoji}</div>
+      <div style="font-size:13px;font-weight:500;color:${s.color};margin-bottom:4px">${s.age}</div>
+      <div style="font-family:'Noto Serif KR',serif;font-size:22px;font-weight:700;margin-bottom:6px">${s.name}</div>
+      <div style="font-size:14px;color:#6B6560">${s.sub}</div>
+    </div>
+    <div class="tabs" style="background:#FAF8F5;flex-shrink:0">
+      ${["전략","체크리스트","핵심 원칙"].map((t,i)=>`
+        <button class="tab-btn ${detailTab===i?"on":""}" onclick="detailTab=${i};renderDetail()">${t}</button>`).join("")}
+    </div>
+    <div style="padding:20px 20px 100px;overflow-y:auto;flex:1">${tabContent}</div>`;
+}
+
+function toggleCheck(stageId,idx){
+  checks[stageId]=[...(checks[stageId]||[])];
+  checks[stageId][idx]=!checks[stageId][idx];
+  LS.set("checks",checks);
+  renderDetail();
+  renderHome();
+  renderProfile();
+}
+
+// ═══════════════════════════════════════════
+// COMMUNITY TAB
+// ═══════════════════════════════════════════
+let commFilter=-1, commText="", commStage=null;
+
+function renderCommunity(){
+  commStage=commStage??profile.stages[0]??0;
+  const filtered=commFilter===-1?posts:posts.filter(p=>p.stageId===commFilter);
+  const hasFirebase=firebaseReady;
+
+  document.getElementById("tab-community").innerHTML=`
+    <div class="dh">
+      <div class="dh-title">커뮤니티</div>
+      <div class="dh-sub">${hasFirebase?"부모님들의 경험과 팁을 나눠요":"로컬 모드 — Firebase 설정 시 실시간 공유 가능"}</div>
+    </div>
+    <div style="padding:16px 16px 0">
+      ${!hasFirebase?`
+        <div style="background:#FDF0EB;border:1px solid #F4A889;border-radius:12px;padding:14px;margin-bottom:16px">
+          <div style="font-size:13px;font-weight:500;color:#E86C45;margin-bottom:4px">🔥 Firebase 미연결</div>
+          <div style="font-size:12px;color:#993C1D;line-height:1.5">지금은 이 기기에서만 글이 보입니다.<br>다른 부모님들과 실시간 공유하려면 <strong>index.html</strong> 상단의 <code>FIREBASE_CONFIG</code>를 설정해주세요.</div>
+          <button onclick="showFirebaseGuide()" style="margin-top:10px;padding:6px 14px;border-radius:20px;border:1px solid #E86C45;background:transparent;color:#E86C45;font-size:12px;font-weight:500;cursor:pointer">설정 방법 보기 →</button>
+        </div>`:""
+      }
+      <div style="background:#fff;border-radius:14px;border:1px solid rgba(0,0,0,.08);padding:14px;margin-bottom:14px">
+        <div style="display:flex;gap:10px;margin-bottom:10px">
+          ${avatarHTML(profile.nickname,32)}
+          <textarea id="comm-textarea" placeholder="육아 팁이나 경험을 공유해주세요..."
+            style="flex:1;border:none;outline:none;font-size:14px;background:transparent;color:#1A1714;line-height:1.5;min-height:60px;font-family:inherit;resize:none"
+            oninput="commText=this.value">${esc(commText)}</textarea>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;border-top:1px solid rgba(0,0,0,.06);padding-top:10px;flex-wrap:wrap">
+          ${STAGES.map(s=>`
+            <button onclick="commStage=${s.id};renderCommunity()" 
+              style="padding:3px 10px;border-radius:20px;border:1px solid ${commStage===s.id?s.color:'rgba(0,0,0,.1)'};
+                background:${commStage===s.id?s.bg:"transparent"};color:${commStage===s.id?s.color:"#6B6560"};
+                font-size:11px;font-weight:500;cursor:pointer">
+              ${s.emoji} ${s.name}
+            </button>`).join("")}
+          <button onclick="submitPost()" id="post-btn"
+            style="margin-left:auto;padding:7px 16px;border-radius:20px;background:#1A1714;color:#fff;
+              border:none;font-size:13px;font-weight:500;cursor:pointer;flex-shrink:0">올리기</button>
+        </div>
+        <div style="font-size:11px;color:#A39D97;margin-top:8px">💡 작성한 글은 ${hasFirebase?"모든 사용자에게 공개됩니다":"이 기기에서만 보입니다"}</div>
+      </div>
+
+      <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap">
+        <button onclick="commFilter=-1;renderCommunity()"
+          style="padding:5px 12px;border-radius:20px;border:1px solid ${commFilter===-1?"#1A1714":"rgba(0,0,0,.1)"};
+            background:${commFilter===-1?"#1A1714":"transparent"};color:${commFilter===-1?"#fff":"#6B6560"};
+            font-size:12px;font-weight:500;cursor:pointer">전체</button>
+        ${STAGES.map(s=>`
+          <button onclick="commFilter=${commFilter===s.id?-1:s.id};renderCommunity()"
+            style="padding:5px 12px;border-radius:20px;border:1px solid ${commFilter===s.id?s.color:"rgba(0,0,0,.1)"};
+              background:${commFilter===s.id?s.bg:"transparent"};color:${commFilter===s.id?s.color:"#6B6560"};
+              font-size:12px;font-weight:500;cursor:pointer">
+            ${s.emoji} ${s.name}
+          </button>`).join("")}
+      </div>
+
+      ${filtered.length===0?`
+        <div style="text-align:center;padding:40px 0;color:#A39D97">
+          <div style="font-size:32px;margin-bottom:8px">💬</div>
+          <div style="font-size:14px">아직 글이 없어요. 첫 번째로 공유해보세요!</div>
+        </div>`:
+        filtered.map(p=>postHTML(p)).join("")}
+    </div>
+    <div style="height:100px"></div>`;
+
+  // Restore textarea content
+  const ta=document.getElementById("comm-textarea");
+  if(ta){ta.value=commText;}
+}
+
+function postHTML(p){
+  const s=STAGES[p.stageId];
+  const liked=(p.likes||[]).includes(profile.nickname);
+  return `
+    <div class="post">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        ${avatarHTML(p.nickname,34)}
+        <div style="flex:1">
+          <div style="font-weight:500;font-size:14px">${esc(p.nickname)}</div>
+          <div style="font-size:11px;color:#A39D97">${ago(p.timestamp)}</div>
+        </div>
+        ${s?`<div class="tag-badge" style="background:${s.bg};color:${s.color}">${s.emoji} ${s.name}</div>`:""}
+      </div>
+      <div style="font-size:14px;color:#1A1714;line-height:1.6">${esc(p.text)}</div>
+      <button class="like-btn ${liked?"liked":""}" onclick="toggleLike('${p.id}')">
+        ♥ ${(p.likes||[]).length}
+      </button>
+    </div>`;
+}
+
+async function submitPost(){
+  const ta=document.getElementById("comm-textarea");
+  const txt=(ta?ta.value:commText).trim();
+  if(!txt)return;
+  const btn=document.getElementById("post-btn");
+  if(btn){btn.textContent="...";btn.disabled=true;}
+  const post={id:Date.now()+"_"+Math.random().toString(36).slice(2),
+    nickname:profile.nickname,stageId:commStage??0,text:txt,timestamp:Date.now(),likes:[]};
+  if(firebaseReady){
+    await fbSavePost(post);
+  } else {
+    posts=[post,...posts].slice(0,200);
+    LS.set("posts-local",posts);
+  }
+  commText="";
+  renderCommunity();
+}
+
+async function toggleLike(postId){
+  const idx=posts.findIndex(p=>p.id===postId);
+  if(idx===-1)return;
+  const p=posts[idx];
+  const likes=p.likes||[];
+  const already=likes.includes(profile.nickname);
+  const newLikes=already?likes.filter(n=>n!==profile.nickname):[...likes,profile.nickname];
+  posts[idx]={...p,likes:newLikes};
+  if(firebaseReady) await fbUpdateLikes(postId,newLikes);
+  else LS.set("posts-local",posts);
+  renderCommunity();
+}
+
+// ═══════════════════════════════════════════
+// FIREBASE SETUP GUIDE
+// ═══════════════════════════════════════════
+function showFirebaseGuide(){
+  showScreen("detail");
+  document.getElementById("detail-body").innerHTML=`
+    <div style="padding:52px 20px 100px">
+      <button onclick="showMain();switchTab('community')" style="width:36px;height:36px;border-radius:50%;background:#fff;border:1px solid rgba(0,0,0,.1);font-size:18px;margin-bottom:20px;display:flex;align-items:center;justify-content:center;cursor:pointer">←</button>
+      <div style="font-family:'Noto Serif KR',serif;font-size:22px;font-weight:700;margin-bottom:6px">Firebase 연동 방법</div>
+      <div style="font-size:14px;color:#6B6560;margin-bottom:24px">5단계로 커뮤니티 실시간 공유를 활성화하세요.</div>
+
+      <div class="setup-step">
+        <div class="step-num">1</div>
+        <div>
+          <div class="step-title">Firebase 프로젝트 만들기</div>
+          <div class="step-desc"><a href="https://console.firebase.google.com" style="color:#4A9EE0">console.firebase.google.com</a> 접속 → "프로젝트 추가" → 이름 입력 → 완료</div>
+        </div>
+      </div>
+
+      <div class="setup-step">
+        <div class="step-num">2</div>
+        <div>
+          <div class="step-title">Realtime Database 활성화</div>
+          <div class="step-desc">왼쪽 메뉴 → Build → Realtime Database → "데이터베이스 만들기" → 테스트 모드로 시작</div>
+        </div>
+      </div>
+
+      <div class="setup-step">
+        <div class="step-num">3</div>
+        <div>
+          <div class="step-title">앱 등록 및 설정값 복사</div>
+          <div class="step-desc">프로젝트 설정(⚙️) → 내 앱 → 웹 앱 추가(</>) → 앱 등록 → 아래와 같은 설정값 복사</div>
+          <div class="step-code">apiKey, authDomain, databaseURL, projectId,<br>storageBucket, messagingSenderId, appId</div>
+        </div>
+      </div>
+
+      <div class="setup-step">
+        <div class="step-num">4</div>
+        <div>
+          <div class="step-title">index.html 상단에 붙여넣기</div>
+          <div class="step-desc">파일 맨 위 &lt;script&gt; 안의 FIREBASE_CONFIG 안에 값을 채워넣으세요.</div>
+          <div class="step-code">window.FIREBASE_CONFIG = {<br>&nbsp;&nbsp;apiKey: "여기에 붙여넣기",<br>&nbsp;&nbsp;databaseURL: "https://...",<br>&nbsp;&nbsp;...<br>};</div>
+        </div>
+      </div>
+
+      <div class="setup-step">
+        <div class="step-num">5</div>
+        <div>
+          <div class="step-title">GitHub에 다시 업로드</div>
+          <div class="step-desc">수정된 index.html을 GitHub 저장소에 다시 올리면 완료! 같은 URL로 접속한 모든 부모가 커뮤니티를 공유합니다.</div>
+        </div>
+      </div>
+
+      <div style="background:#EAF4FC;border:1px solid #9DCFF0;border-radius:12px;padding:14px;margin-top:20px">
+        <div style="font-size:13px;font-weight:500;color:#185FA5;margin-bottom:4px">💡 무료 한도</div>
+        <div style="font-size:12px;color:#0C447C;line-height:1.5">Firebase 무료 플랜(Spark)으로도 소규모 커뮤니티는 충분합니다. 동시 접속 100명, 월 10만 건 읽기/쓰기 무료.</div>
+      </div>
+    </div>`;
+}
+
+// ═══════════════════════════════════════════
+// PROFILE TAB
+// ═══════════════════════════════════════════
+function renderProfile(){
+  const totalDone=Object.values(checks).flat().filter(Boolean).length;
+  const totalAll=STAGES.reduce((a,s)=>a+s.checks.length,0);
+  const pct=Math.round(totalDone/totalAll*100);
+
+  document.getElementById("tab-profile").innerHTML=`
+    <div class="dh">
+      <div style="display:flex;flex-direction:column;align-items:center;gap:12px;padding-bottom:4px">
+        ${avatarHTML(profile.nickname,72)}
+        <div style="text-align:center">
+          <div style="font-weight:600;font-size:20px">${esc(profile.nickname)}</div>
+          <div style="font-size:12px;color:rgba(255,255,255,.45);margin-top:4px">${new Date(profile.joinedAt).toLocaleDateString("ko-KR")} 가입</div>
+        </div>
+      </div>
+    </div>
+    <div style="padding:20px 16px 100px">
+      <div class="card" style="margin-bottom:16px">
+        <div style="font-weight:600;margin-bottom:4px">전체 달성률</div>
+        <div style="font-size:32px;font-weight:700;margin:8px 0">${pct}%</div>
+        <div class="pbar"><div class="pfill" style="width:${pct}%;background:#1A1714;height:6px"></div></div>
+        <div style="font-size:13px;color:#A39D97;margin-top:6px">${totalDone} / ${totalAll} 항목 완료</div>
+      </div>
+      <div style="font-size:12px;font-weight:500;color:#A39D97;letter-spacing:.06em;text-transform:uppercase;margin-bottom:12px">단계별 현황</div>
+      ${STAGES.map(s=>{
+        const done=(checks[s.id]||[]).filter(Boolean).length;
+        const p=Math.round(done/s.checks.length*100);
+        return `<div class="card" style="margin-top:8px">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+            <div style="font-size:18px">${s.emoji}</div>
+            <div style="flex:1;font-weight:500;font-size:14px">${s.name}</div>
+            <div style="font-size:12px;color:#A39D97">${done}/${s.checks.length}</div>
+          </div>
+          <div class="pbar"><div class="pfill" style="width:${p}%;background:${s.color}"></div></div>
+        </div>`;}).join("")}
+      <button class="btn-ghost" style="margin-top:16px" onclick="startEditStages()">관심 단계 수정</button>
+      <button class="btn-ghost" style="margin-top:8px;color:#E24B4A;border-color:#F09595" onclick="if(confirm('모든 체크리스트를 초기화할까요?')){checks=Object.fromEntries(STAGES.map(s=>[s.id,new Array(s.checks.length).fill(false)]));LS.set('checks',checks);renderProfile();renderHome();}">체크리스트 초기화</button>
+    </div>`;
+}
+
+function startEditStages(){
+  editTempStages=[...profile.stages];
+  renderEditStages();
+  showScreen("edit-stages");
+}
+
+function renderEditStages(){
+  document.getElementById("edit-stages-list").innerHTML=STAGES.map(s=>{
+    const on=editTempStages.includes(s.id);
+    return `<div onclick="toggleEditStage(${s.id})" style="display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:12px;margin-bottom:8px;
+      border:1.5px solid ${on?s.color:'rgba(0,0,0,.08)'};background:${on?s.bg:'#fff'};cursor:pointer;transition:all .15s">
+      <div style="font-size:22px">${s.emoji}</div>
+      <div style="flex:1"><div style="font-weight:600">${s.name}</div><div style="font-size:12px;color:#A39D97">${s.age}</div></div>
+      <div style="width:22px;height:22px;border-radius:6px;border:1.5px solid ${on?s.color:'#CBD0D8'};background:${on?s.color:'#fff'};display:flex;align-items:center;justify-content:center">
+        ${on?`<svg width="12" height="10" viewBox="0 0 12 10" fill="none"><path d="M1 5L4.5 8.5L11 1.5" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`:""}
+      </div>
+    </div>`;}).join("");
+}
+
+function toggleEditStage(id){
+  editTempStages=editTempStages.includes(id)?editTempStages.filter(x=>x!==id):[...editTempStages,id];
+  renderEditStages();
+}
+
+function saveEditStages(){
+  if(!editTempStages.length)return;
+  profile={...profile,stages:editTempStages};
+  LS.set("profile",profile);
+  showMain();
+  renderHome();
+  renderProfile();
+}
+
+// ═══════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════
+window.addEventListener("DOMContentLoaded",async()=>{
+  initFirebase();
+  profile=LS.get("profile");
+  if(profile){
+    checks=LS.get("checks")||{};
+    STAGES.forEach(s=>{if(!checks[s.id])checks[s.id]=new Array(s.checks.length).fill(false);});
+    if(!firebaseReady){
+      posts=LS.get("posts-local")||[];
+    } else {
+      await fbLoadPosts();
+    }
+    initMain();
+  } else {
+    obStep=0;obName="";obStages=[];
+    renderOnboarding();
+  }
+});
+
+// PWA: Service Worker
+if('serviceWorker' in navigator){
+  const sw=`const C='parenting-v2';self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.add('/')).then(()=>self.skipWaiting()))});self.addEventListener('activate',e=>e.waitUntil(clients.claim()));self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request).catch(()=>caches.match('/'))))});`;
+  navigator.serviceWorker.register(URL.createObjectURL(new Blob([sw],{type:'text/javascript'})));
+}
+
+// PWA: Manifest
+(()=>{
+  const m={name:"육아 나침반",short_name:"육아 나침반",start_url:".",display:"standalone",
+    background_color:"#FAF8F5",theme_color:"#1A1714",orientation:"portrait",
+    icons:[{src:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='110' fill='%231A1714'/><text x='256' y='340' font-size='300' text-anchor='middle'>🧭</text></svg>",sizes:"512x512",type:"image/svg+xml",purpose:"any maskable"}]};
+  const l=document.createElement("link");
+  l.rel="manifest";l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:"application/manifest+json"}));
+  document.head.appendChild(l);
+})();
+</script>
+</body>
+</html>
